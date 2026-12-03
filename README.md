@@ -3,6 +3,8 @@
 Add the Giov visitor chat to an iOS app: the same conversations, bot (GiovBot) and team inbox as the web widget and
 the React Native, Flutter and Android SDKs.
 
+**Install guide:** [giovchat.app/docs/mobile/ios](https://giovchat.app/docs/mobile/ios)
+
 | Product | What it is |
 | --- | --- |
 | `GiovChatCore` | Pure Swift: config, sessions (Keychain), realtime socket, outbox, streaming replies, attachments, unread counts, push registration and the chat markdown parser. No UI. |
@@ -18,14 +20,14 @@ the dashboard settings it relies on are at [giovchat.app/docs](https://giovchat.
 The package is installed with Swift Package Manager from `https://github.com/Fegig-Tech/giovchat-ios`.
 
 - **Xcode:** File > Add Package Dependencies…, paste `https://github.com/Fegig-Tech/giovchat-ios` in the search
-  field, choose the dependency rule (for example **Up to Next Major Version** from `0.2.0`) and click Add Package.
+  field, choose the dependency rule (for example **Up to Next Major Version** from `0.3.0`) and click Add Package.
   Add **GiovChat** to your app target (it brings `GiovChatCore`); choose only **GiovChatCore** if you build your own
   UI.
 - **Package.swift:**
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Fegig-Tech/giovchat-ios", from: "0.2.0"),
+    .package(url: "https://github.com/Fegig-Tech/giovchat-ios", from: "0.3.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -35,7 +37,7 @@ targets: [
 ]
 ```
 
-While the version is 0.x, minor versions may contain breaking changes; `.upToNextMinor(from: "0.2.0")` pins you to
+While the version is 0.x, minor versions may contain breaking changes; `.upToNextMinor(from: "0.3.0")` pins you to
 0.2.x if you prefer to upgrade by hand. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 No `Info.plist` keys are needed: photos are picked with the system photo picker and files with the Files picker,

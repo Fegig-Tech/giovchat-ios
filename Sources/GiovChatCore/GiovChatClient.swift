@@ -726,6 +726,19 @@ final class GiovChatClient {
         return result
     }
 
+    /// `POST /conversations/{id}/nps` (score 0 to 10). `requestId` nil answers the conversation's open card.
+    func submitNps(score: Int, comment: String?, requestId: String?, session: GiovSession? = nil) async throws -> GiovNpsResult {
+        var body: [String: JSONValue] = ["score": .number(Double(score))]
+        if let requestId { body["requestId"] = .string(requestId) }
+        if let comment = comment?.trimmingCharacters(in: .whitespacesAndNewlines), !comment.isEmpty { body["comment"] = .string(comment) }
+        let reply = try await visitorCall("/nps", json: body, session: session)
+        guard reply.ok else { throw ratingFailure(reply) }
+        guard let result = GiovNpsResult.fromJSON(reply.body, now: clock.now()) else {
+            throw GiovChatError.invalidResponse("Invalid survey response.", status: reply.status)
+        }
+        return result
+    }
+
     /// `POST /conversations/{id}/messages/{messageId}/feedback`. `vote` nil sends `none`.
     func submitFeedback(messageId: String, vote: GiovAnswerVote?, reason: String?) async throws {
         if feedbackUnsupported { throw GiovChatError.server("This server has no answer feedback.", status: 404, code: "not_found") }

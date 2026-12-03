@@ -203,25 +203,35 @@ private func message(
         #expect(!GiovComposerRules.attachEnabled(sending: true, fileCount: 0))
     }
 
-    @Test func messagesAreCutAtTheServerLimit() {
-        let long = String(repeating: "a", count: 2100)
-        #expect(GiovComposerRules.clamp(long).count == 2000)
-        #expect(GiovComposerRules.clamp("short") == "short")
+    @Test func aMessageOverTheServerLimitIsFlaggedNotCut() {
+        #expect(!GiovComposerRules.isTooLong(String(repeating: "a", count: 2000)))
+        #expect(GiovComposerRules.isTooLong(String(repeating: "a", count: 2001)))
+        #expect(!GiovComposerRules.isTooLong(String(repeating: "a", count: 2000) + "   \n"), "blanks are trimmed before sending")
+        #expect(!GiovComposerRules.isTooLong("short"))
+        #expect(!GiovComposerRules.isTooLong(""))
     }
 
-    @Test func theLimitIsCountedInUTF16UnitsLikeTheServerWithoutSplittingACharacter() {
-        // The server and the outbox count UTF-16 units (JavaScript's length); the composer used to count characters,
-        // so 1500 emoji passed the composer and the send was then refused as over 2000.
-        let emoji = String(repeating: "😀", count: 1500)
-        let cut = GiovComposerRules.clamp(emoji)
-        #expect(cut.utf16.count == 2000)
-        #expect(cut.count == 1000)
-        let odd = "a" + emoji
-        #expect(GiovComposerRules.clamp(odd).utf16.count == 1999, "the emoji that would straddle the limit is left out whole")
-        let flags = String(repeating: "🇫🇷", count: 600)
-        #expect(GiovComposerRules.clamp(flags).count == 500, "a flag (four units) is never cut in half")
-        let exact = String(repeating: "b", count: 2000)
-        #expect(GiovComposerRules.clamp(exact) == exact)
+    @Test func sendWaitsWhileTheMessageIsOverTheLimit() {
+        let long = String(repeating: "a", count: 2500)
+        #expect(!GiovComposerRules.canSend(phase: .active, sending: false, busy: false, text: long, fileCount: 0))
+        #expect(!GiovComposerRules.canSend(phase: .active, sending: false, busy: false, text: long, fileCount: 2), "files do not override it")
+        #expect(GiovComposerRules.canSend(phase: .active, sending: false, busy: false, text: String(repeating: "a", count: 2000), fileCount: 0))
+    }
+
+    @Test func theLimitIsCountedInUTF16UnitsLikeTheServer() {
+        // The server and the outbox count UTF-16 units (JavaScript's length): 1000 emoji fit, 1001 do not.
+        #expect(!GiovComposerRules.isTooLong(String(repeating: "😀", count: 1000)))
+        #expect(GiovComposerRules.isTooLong(String(repeating: "😀", count: 1001)))
+        #expect(GiovComposerRules.isTooLong(String(repeating: "a", count: 1999) + "😀"))
+        #expect(!GiovComposerRules.isTooLong(String(repeating: "🇫🇷", count: 500)), "a flag is four units")
+        #expect(GiovComposerRules.isTooLong(String(repeating: "🇫🇷", count: 501)))
+    }
+
+    @Test func theWarningSentenceIsLocalised() {
+        #expect(GiovChatStrings.en.messageTooLong(2000) == "Message is too long. Keep it under 2000 characters.")
+        for (code, strings) in GiovChatStrings.all {
+            #expect(strings.messageTooLong(2000).contains("2000"), "\(code) names the limit")
+        }
     }
 
     @Test func thePickersFollowThePolicy() {

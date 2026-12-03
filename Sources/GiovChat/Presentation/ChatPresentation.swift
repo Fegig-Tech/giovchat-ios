@@ -193,7 +193,7 @@ enum GiovComposerRules {
     }
 
     static func canSend(phase: GiovChatPhase, sending: Bool, busy: Bool, text: String, fileCount: Int) -> Bool {
-        composing(phase) && !sending && !busy
+        composing(phase) && !sending && !busy && !isTooLong(text)
             && (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fileCount > 0)
     }
 
@@ -207,19 +207,11 @@ enum GiovComposerRules {
         !sending && fileCount < GiovAttachmentLimits.maxFiles
     }
 
-    /// `text` cut to the server's limit. The server (and the outbox) count UTF-16 code units, as JavaScript does, so
-    /// an emoji counts as two; the cut never splits a character.
-    static func clamp(_ text: String) -> String {
-        guard text.utf16.count > giovMaxMessageCharacters else { return text }
-        var units = 0
-        var end = text.startIndex
-        for index in text.indices {
-            let next = text.index(after: index)
-            units += text.utf16.distance(from: index, to: next)
-            if units > giovMaxMessageCharacters { break }
-            end = next
-        }
-        return String(text[..<end])
+    /// Whether the message as it will be sent (trimmed) is over the server's limit. The server (and the outbox) count
+    /// UTF-16 code units, as JavaScript does, so an emoji counts as two. Nothing is cut: the composer warns and Send
+    /// waits until the message fits.
+    static func isTooLong(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count > giovMaxMessageCharacters
     }
 }
 

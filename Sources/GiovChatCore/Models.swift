@@ -225,6 +225,8 @@ public struct GiovMessage: Sendable, Equatable, Identifiable {
     public var isStreaming: Bool
     /// The request to rate the conversation this message carries (a `rating` block), if any.
     public var rating: GiovRatingBlock?
+    /// The NPS survey this message carries (an `nps` block), if any.
+    public var nps: GiovNpsBlock?
     /// The visitor's own thumb on this GiovBot answer.
     public var feedback: GiovAnswerVote?
 
@@ -243,6 +245,7 @@ public struct GiovMessage: Sendable, Equatable, Identifiable {
         streamId: String? = nil,
         isStreaming: Bool = false,
         rating: GiovRatingBlock? = nil,
+        nps: GiovNpsBlock? = nil,
         feedback: GiovAnswerVote? = nil
     ) {
         self.id = id
@@ -259,6 +262,7 @@ public struct GiovMessage: Sendable, Equatable, Identifiable {
         self.streamId = streamId
         self.isStreaming = isStreaming
         self.rating = rating
+        self.nps = nps
         self.feedback = feedback
     }
 
@@ -305,6 +309,7 @@ public struct GiovMessage: Sendable, Equatable, Identifiable {
             streamId: map.at("streamId").nonEmpty,
             // Only the rating block is drawn; every other block type is ignored (unknown blocks must be).
             rating: agent ? map.at("blocks").array?.lazy.compactMap { GiovRatingBlock.fromJSON($0) }.first : nil,
+            nps: agent ? map.at("blocks").array?.lazy.compactMap { GiovNpsBlock.fromJSON($0) }.first : nil,
             feedback: isBot ? map.at("feedback").string.flatMap(GiovAnswerVote.init(rawValue:)) : nil
         )
     }

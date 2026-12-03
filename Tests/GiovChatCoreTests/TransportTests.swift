@@ -214,11 +214,14 @@ func header(_ headers: [String: String], _ name: String) -> String? {
         let http = stubbedHTTP()
         let task = Task { try await http.send(GiovHTTPRequest(method: "GET", url: base + "/slow")) }
         #expect(await eventually { !route.requests.isEmpty })
-        let started = Date()
         task.cancel()
         let result = await task.result
         #expect(throws: (any Error).self) { try result.get() }
-        #expect(Date().timeIntervalSince(started) < 3)
+        // The error names the cancellation, not a timeout. No wall-clock bound: parallel tests on a busy simulator
+        // can delay its delivery by many seconds.
+        if case .failure(let error) = result {
+            #expect((error as? URLError)?.code == .cancelled || error is CancellationError, "cancelled, not timed out: \(error)")
+        }
         #expect(await eventually { route.stops > 0 }, "the URLSession task was stopped")
     }
 

@@ -67,6 +67,8 @@ public struct GiovChatStrings: Sendable {
     public var typeNotAllowed: @Sendable (String) -> String
     public var fileTooLarge: @Sendable (String, Double) -> String
     public var tooManyFiles: @Sendable (Int) -> String
+    /// Under the composer while the message is over the server's limit.
+    public var messageTooLong: @Sendable (Int) -> String
     public var openAttachment: @Sendable (String) -> String
     public var attachment: String
     public var image: String
@@ -85,6 +87,8 @@ public struct GiovChatStrings: Sendable {
     public var startNewConversation: String = "Start a new conversation"
     /// The rating card and the thumbs under GiovBot answers.
     public var rating: GiovRatingStrings = .en
+    /// The NPS survey card.
+    public var nps: GiovNpsStrings = .en
 
     /// These strings with the given ones replaced. Blank strings are ignored.
     public func withOverrides(
@@ -122,6 +126,7 @@ public struct GiovChatStrings: Sendable {
         typeNotAllowed: (@Sendable (String) -> String)? = nil,
         fileTooLarge: (@Sendable (String, Double) -> String)? = nil,
         tooManyFiles: (@Sendable (Int) -> String)? = nil,
+        messageTooLong: (@Sendable (Int) -> String)? = nil,
         openAttachment: (@Sendable (String) -> String)? = nil,
         attachment: String? = nil,
         image: String? = nil,
@@ -135,7 +140,8 @@ public struct GiovChatStrings: Sendable {
         privacyPolicy: String? = nil,
         moreOptions: String? = nil,
         startNewConversation: String? = nil,
-        rating: GiovRatingStrings? = nil
+        rating: GiovRatingStrings? = nil,
+        nps: GiovNpsStrings? = nil
     ) -> GiovChatStrings {
         func keep(_ value: String?, _ fallback: String) -> String {
             guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return fallback }
@@ -176,6 +182,7 @@ public struct GiovChatStrings: Sendable {
         copy.typeNotAllowed = typeNotAllowed ?? self.typeNotAllowed
         copy.fileTooLarge = fileTooLarge ?? self.fileTooLarge
         copy.tooManyFiles = tooManyFiles ?? self.tooManyFiles
+        copy.messageTooLong = messageTooLong ?? self.messageTooLong
         copy.openAttachment = openAttachment ?? self.openAttachment
         copy.attachment = keep(attachment, self.attachment)
         copy.image = keep(image, self.image)
@@ -190,6 +197,7 @@ public struct GiovChatStrings: Sendable {
         copy.moreOptions = keep(moreOptions, self.moreOptions)
         copy.startNewConversation = keep(startNewConversation, self.startNewConversation)
         copy.rating = rating ?? self.rating
+        copy.nps = nps ?? self.nps
         return copy
     }
 
@@ -254,6 +262,7 @@ public struct GiovChatStrings: Sendable {
         typeNotAllowed: { "\($0): this file type is not allowed." },
         fileTooLarge: { "\($0): files must be \(n($1)) MB or smaller." },
         tooManyFiles: { "You can attach up to \($0) files at a time." },
+        messageTooLong: { "Message is too long. Keep it under \($0) characters." },
         openAttachment: { "Open \($0)" },
         attachment: "Attachment",
         image: "Image",
@@ -267,7 +276,8 @@ public struct GiovChatStrings: Sendable {
         privacyPolicy: "GDPR and privacy",
         moreOptions: "More options",
         startNewConversation: "Start a new conversation",
-        rating: .en
+        rating: .en,
+        nps: .en
     )
 
     public static let fr = GiovChatStrings(
@@ -305,6 +315,7 @@ public struct GiovChatStrings: Sendable {
         typeNotAllowed: { "\($0) : ce type de fichier n'est pas autorisé." },
         fileTooLarge: { "\($0) : les fichiers doivent faire \(n($1)) Mo maximum." },
         tooManyFiles: { "Vous pouvez joindre jusqu'à \($0) fichiers à la fois." },
+        messageTooLong: { "Le message est trop long. Gardez-le sous \($0) caractères." },
         openAttachment: { "Ouvrir \($0)" },
         attachment: "Pièce jointe",
         image: "Image",
@@ -318,7 +329,8 @@ public struct GiovChatStrings: Sendable {
         privacyPolicy: "RGPD et confidentialité",
         moreOptions: "Plus d’options",
         startNewConversation: "Démarrer une nouvelle conversation",
-        rating: .fr
+        rating: .fr,
+        nps: .fr
     )
 
     public static let es = GiovChatStrings(
@@ -356,6 +368,7 @@ public struct GiovChatStrings: Sendable {
         typeNotAllowed: { "\($0): este tipo de archivo no está permitido." },
         fileTooLarge: { "\($0): los archivos deben pesar \(n($1)) MB o menos." },
         tooManyFiles: { "Puedes adjuntar hasta \($0) archivos a la vez." },
+        messageTooLong: { "El mensaje es demasiado largo. Mantenlo por debajo de \($0) caracteres." },
         openAttachment: { "Abrir \($0)" },
         attachment: "Archivo adjunto",
         image: "Imagen",
@@ -369,7 +382,8 @@ public struct GiovChatStrings: Sendable {
         privacyPolicy: "RGPD y privacidad",
         moreOptions: "Más opciones",
         startNewConversation: "Iniciar una conversación nueva",
-        rating: .es
+        rating: .es,
+        nps: .es
     )
 
     public static let pt = GiovChatStrings(
@@ -407,6 +421,7 @@ public struct GiovChatStrings: Sendable {
         typeNotAllowed: { "\($0): este tipo de arquivo não é permitido." },
         fileTooLarge: { "\($0): os arquivos devem ter até \(n($1)) MB." },
         tooManyFiles: { "Você pode anexar até \($0) arquivos por vez." },
+        messageTooLong: { "A mensagem é muito longa. Mantenha-a abaixo de \($0) caracteres." },
         openAttachment: { "Abrir \($0)" },
         attachment: "Anexo",
         image: "Imagem",
@@ -420,7 +435,8 @@ public struct GiovChatStrings: Sendable {
         privacyPolicy: "RGPD e privacidade",
         moreOptions: "Mais opções",
         startNewConversation: "Iniciar uma nova conversa",
-        rating: .pt
+        rating: .pt,
+        nps: .pt
     )
 
     public static let de = GiovChatStrings(
@@ -458,6 +474,7 @@ public struct GiovChatStrings: Sendable {
         typeNotAllowed: { "\($0): Dieser Dateityp ist nicht erlaubt." },
         fileTooLarge: { "\($0): Dateien dürfen höchstens \(n($1)) MB groß sein." },
         tooManyFiles: { "Du kannst bis zu \($0) Dateien auf einmal anhängen." },
+        messageTooLong: { "Die Nachricht ist zu lang. Halte sie unter \($0) Zeichen." },
         openAttachment: { "\($0) öffnen" },
         attachment: "Anhang",
         image: "Bild",
@@ -471,7 +488,8 @@ public struct GiovChatStrings: Sendable {
         privacyPolicy: "DSGVO und Datenschutz",
         moreOptions: "Weitere Optionen",
         startNewConversation: "Neue Unterhaltung starten",
-        rating: .de
+        rating: .de,
+        nps: .de
     )
 }
 

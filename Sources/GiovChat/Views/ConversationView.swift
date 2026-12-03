@@ -70,6 +70,7 @@ struct GiovConversationView: View {
                 placeholder: state.config?.textArea ?? strings.composerPlaceholder,
                 enabled: GiovComposerRules.textEditable(state.phase),
                 canSend: canSend,
+                tooLong: GiovComposerRules.isTooLong(draft.text),
                 attach: GiovComposerRules.canAttach(state) ? attachOptions : nil,
                 attachEnabled: GiovComposerRules.attachEnabled(sending: state.sending, fileCount: draft.files.count),
                 look: look,
@@ -124,6 +125,8 @@ struct GiovConversationView: View {
                                 onDiscard: { controller.discardMessage($0) },
                                 rating: giovShowsRatingCard(message, state: state) ? message.rating : nil,
                                 onRate: rate(requestId: message.rating?.requestId),
+                                nps: giovShowsNpsCard(message, state: state) ? message.nps : nil,
+                                onNps: answerNps(requestId: message.nps?.requestId),
                                 thumbs: giovShowsThumbs(message, state: state) ? (message.id, message.feedback) : nil,
                                 onVote: { id, vote, reason in
                                     try await controller.submitAnswerFeedback(messageId: id, vote: vote, reason: reason)
@@ -169,6 +172,13 @@ struct GiovConversationView: View {
         let chat = controller
         return { score, comment in
             _ = try await chat.submitRating(score: score, comment: comment, requestId: requestId)
+        }
+    }
+
+    private func answerNps(requestId: String?) -> (Int, String?) async throws -> Void {
+        let chat = controller
+        return { score, comment in
+            _ = try await chat.submitNps(score: score, comment: comment, requestId: requestId)
         }
     }
 
@@ -252,6 +262,8 @@ struct GiovComposer: View {
     let placeholder: String
     let enabled: Bool
     let canSend: Bool
+    /// The message is over the server's limit: a warning shows under the composer and Send is off.
+    let tooLong: Bool
     /// What the attach button offers; nil hides it.
     let attach: GiovPickerOptions?
     let attachEnabled: Bool
@@ -270,6 +282,7 @@ struct GiovComposer: View {
         placeholder: String,
         enabled: Bool,
         canSend: Bool,
+        tooLong: Bool,
         attach: GiovPickerOptions?,
         attachEnabled: Bool,
         look: GiovLook,
@@ -282,6 +295,7 @@ struct GiovComposer: View {
         self.placeholder = placeholder
         self.enabled = enabled
         self.canSend = canSend
+        self.tooLong = tooLong
         self.attach = attach
         self.attachEnabled = attachEnabled
         self.look = look
@@ -291,6 +305,7 @@ struct GiovComposer: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
         HStack(alignment: .bottom, spacing: 8) {
             if let attach {
                 attachButton(attach)
@@ -307,9 +322,7 @@ struct GiovComposer: View {
                 .background(RoundedRectangle(cornerRadius: 22).fill(look.inputFill))
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(look.inputBorder, lineWidth: 1))
                 .onChange(of: text) { value in
-                    let limited = GiovComposerRules.clamp(value)
-                    if limited != value { text = limited }
-                    if !limited.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { onTyping() }
+                    if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { onTyping() }
                 }
             Button(action: onSend) {
                 Image(systemName: "arrow.up")
@@ -323,6 +336,17 @@ struct GiovComposer: View {
             .disabled(!canSend)
             .opacity(canSend ? 1 : 0.35)
             .accessibilityLabel(look.strings.sendMessage)
+        }
+            if tooLong {
+                let warning = look.strings.messageTooLong(giovMaxMessageCharacters)
+                Text(warning)
+                    .font(.caption)
+                    .foregroundColor(look.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+                    .accessibilityIdentifier("giov-too-long")
+                    .onAppear { giovAnnounce(warning) }
+            }
         }
         .padding(10)
         .background(look.composer.ignoresSafeArea(edges: .bottom))

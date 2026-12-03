@@ -4,6 +4,19 @@ All notable changes to the Giov iOS SDK. The format follows Keep a Changelog; ve
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- **NPS survey card:** the `nps` message block ("How likely are you to recommend us?", sent after a conversation is closed) is drawn as a card with the scale 0 to 10 and an optional comment (1,000 characters), answered with `POST /conversations/{id}/nps`. The answer shows at once and is rolled back with a message when it fails; the card then shows "Thanks · n/10" and can be changed for 24 hours after the first answer; it is read-only past `closesAt` (7 days to answer) or when the server answers `nps_closed` or `request_not_found`. The scale is a radio group with accessible labels ("7 out of 10"), in the five shipped languages. `showsRatingCard: false` also turns it off. New `GiovChatController.submitNps`, `GiovNpsBlock`, `GiovNpsResult`, `GiovNpsCardState`, `GiovNpsStrings` (`GiovChatStrings.nps`) and `GiovChatError.npsFailure`.
+- **Message-length warning:** a message over 2,000 characters (UTF-16 units, as the server counts) is no longer cut. "Message is too long. Keep it under 2000 characters." shows under the composer (announced to VoiceOver, in the five shipped languages) and Send waits until it fits. New string `messageTooLong`.
+
+### Changed
+
+- Source compatibility: `GiovMessage.init` gains `nps` and `GiovChatStrings` gains `nps` and `messageTooLong`, all defaulted or last, so existing calls compile. `GiovMessage` equality now includes `nps`.
+- The README link to this SDK's install guide,
+  [giovchat.app/docs/mobile/ios](https://giovchat.app/docs/mobile/ios).
+
 ## [0.2.0] - 2026-11-13
 
 ### Added

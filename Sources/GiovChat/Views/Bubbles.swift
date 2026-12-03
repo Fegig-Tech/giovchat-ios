@@ -199,6 +199,9 @@ struct GiovMessageBubble: View {
     /// The rating card to draw under the text; nil draws none.
     var rating: GiovRatingBlock?
     var onRate: ((Int, String?) async throws -> Void)?
+    /// The NPS survey card to draw under the text; nil draws none.
+    var nps: GiovNpsBlock?
+    var onNps: ((Int, String?) async throws -> Void)?
     /// Thumbs under a GiovBot answer: the message id, the visitor's vote and the call that sends one; nil draws none.
     var thumbs: (messageId: String, vote: GiovAnswerVote?)?
     var onVote: ((String, GiovAnswerVote?, String?) async throws -> Void)?
@@ -233,6 +236,13 @@ struct GiovMessageBubble: View {
             }
             if let rating, let onRate {
                 GiovRatingCard(block: rating, look: look, onRate: onRate)
+                    .padding(12)
+                    .frame(maxWidth: maxWidth, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(colors.fill))
+                    .padding(.top, 6)
+            }
+            if let nps, let onNps {
+                GiovNpsCard(block: nps, look: look, onAnswer: onNps)
                     .padding(12)
                     .frame(maxWidth: maxWidth, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 16).fill(colors.fill))

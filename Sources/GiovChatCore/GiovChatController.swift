@@ -1185,6 +1185,41 @@ public final class GiovChatController {
         }
     }
 
+    /// Answers the NPS survey `requestId` (the open one when nil) with `score`, 0 to 10, and an optional `comment` (at most
+    /// 1,000 characters; longer text is cut). The answer shows at once and is rolled back when the server refuses; the thrown
+    /// ``GiovChatError`` tells why (see ``GiovChatError/npsFailure``): `nps_closed` and `request_not_found` make the card
+    /// read-only. The visitor may change the answer for 24 hours after the first one.
+    @discardableResult
+    public func submitNps(score: Int, comment: String? = nil, requestId: String? = nil) async throws -> GiovNpsResult {
+        guard !disposed else { throw GiovChatError.disconnected() }
+        guard giovNpsScores.contains(score) else {
+            throw GiovChatError.server("The score must be 0 to 10.", status: 400, code: "invalid_nps")
+        }
+        let text = comment.map { GiovNpsCardState.clampComment($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        let now = clock.now()
+        let target = requestId ?? messages.last { $0.nps?.phase(at: now) == .open }?.nps?.requestId
+        let previous = target.flatMap { id in messages.first { $0.nps?.requestId == id }?.nps }
+        if let previous {
+            messages = patchNps(messages, requestId: previous.requestId, closesAt: previous.closesAt, score: score, comment: text?.isEmpty == false ? text : nil)
+            changed()
+        }
+        do {
+            let result = try await client.submitNps(score: score, comment: text, requestId: requestId ?? target, session: session)
+            guard !disposed else { return result }
+            messages = patchNps(messages, requestId: result.requestId, closesAt: result.closesAt, score: result.score, comment: result.comment)
+            changed()
+            return result
+        } catch {
+            let failure = error.asGiovError
+            if !disposed, let previous {
+                let closesAt = failure.npsFailure == .closed ? min(previous.closesAt, clock.now()) : previous.closesAt
+                messages = patchNps(messages, requestId: previous.requestId, closesAt: closesAt, score: previous.score, comment: previous.comment)
+                changed()
+            }
+            throw failure
+        }
+    }
+
     /// Takes the optimistic answer back, and makes the card read-only or hidden when the server said so.
     private func settleRatingFailure(_ failure: GiovRatingFailure, previous: GiovRatingBlock, messageId: String) {
         messages = messages.map { message in

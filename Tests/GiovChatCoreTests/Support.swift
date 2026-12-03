@@ -318,6 +318,8 @@ final class FakeServer: GiovHTTP {
     /// Answers for the rating and feedback routes; without one they are unknown routes (an older server).
     var ratingResponder: ((LoggedRequest) -> (status: Int, body: [String: Any?], headers: [String: String]))?
     var feedbackResponder: ((LoggedRequest) -> (status: Int, body: [String: Any?], headers: [String: String]))?
+    /// Answers for the NPS route; without one it is an unknown route.
+    var npsResponder: ((LoggedRequest) -> (status: Int, body: [String: Any?], headers: [String: String]))?
 
     init(clock: ManualClock) {
         self.clock = clock
@@ -394,6 +396,12 @@ final class FakeServer: GiovHTTP {
             bump("rating")
             guard let ratingResponder else { return reply(["error": "not_found"], 404) }
             let answer = ratingResponder(logged)
+            return reply(answer.body, answer.status, headers: answer.headers)
+        }
+        if path.hasSuffix("/nps") && request.method == "POST" {
+            bump("nps")
+            guard let npsResponder else { return reply(["error": "not_found"], 404) }
+            let answer = npsResponder(logged)
             return reply(answer.body, answer.status, headers: answer.headers)
         }
         if path.hasSuffix("/feedback") && request.method == "POST" {
